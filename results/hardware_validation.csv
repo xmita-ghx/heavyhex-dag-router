@@ -1,0 +1,7 @@
+backend,circuit_name,pipeline,cz_count,depth_2q,mean_cut,c_max,ideal_ratio,approx_ratio,p_opt,tvd
+ibm_fez,reg3_n14_p1,Baseline,90,34,13.7295,19,0.7653,0.7226,0.020996,0.4996
+ibm_fez,reg3_n14_p1,Full_HeavyHex_Router,78,23,13.1274,19,0.7653,0.6909,0.011475,0.5989
+ibm_fez,reg3_n16_p1,Baseline,119,52,15.2783,21,0.7836,0.7275,0.001709,0.7088
+ibm_fez,reg3_n16_p1,Full_HeavyHex_Router,97,32,15.3674,21,0.7836,0.7318,0.002197,0.6941
+ibm_fez,er35_n12_p1,Baseline,64,38,11.468,15,0.7955,0.7645,0.023193,0.3458
+ibm_fez,er35_n12_p1,Full_HeavyHex_Router,61,28,11.1995,15,0.7955,0.7466,0.016602,0.3717

@@ -1,0 +1,7 @@
+pub_index,backend,circuit_name,pipeline,cz_count,depth_2q,gamma_opt,beta_opt,ideal_ratio
+0,ibm_fez,reg3_n14_p1,Baseline,90,34,1.262604,1.177975,0.765339
+1,ibm_fez,reg3_n14_p1,Full_HeavyHex_Router,78,23,1.262604,1.177975,0.765339
+2,ibm_fez,reg3_n16_p1,Baseline,119,52,1.267604,1.187095,0.783624
+3,ibm_fez,reg3_n16_p1,Full_HeavyHex_Router,97,32,1.267604,1.187095,0.783624
+4,ibm_fez,er35_n12_p1,Baseline,64,38,2.853821,0.363436,0.795536
+5,ibm_fez,er35_n12_p1,Full_HeavyHex_Router,61,28,2.853821,0.363436,0.795536
