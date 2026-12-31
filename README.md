@@ -16,8 +16,8 @@ A lightweight, strictly deterministic two-stage pre-routing compiler framework f
 
 Compiling combinatorial optimization workloads such as the **Quantum Approximate Optimization Algorithm (QAOA)** for MaxCut onto IBM's sparse Heavy-Hex Heron processors (`FakeTorino` 133Q, `FakeMarrakesh` / `ibm_fez` 156Q) creates a severe routing bottleneck:
 
-* **Hardware Sparsity & Dead Ends:** Every qubit on a Heavy-Hex brick-wall lattice has a maximum coupling degree of **3**, while perimeter chains terminate in degree-1 dead ends (8 on `FakeTorino`, 12 on `FakeMarrakesh`) and real calibration snapshots contain non-uniform coupler errors and occasional defective links ($\epsilon \approx 1.0$). Embedding dense or non-planar logical interaction graphs triggers cascading `SWAP` insertions—each decomposing into **3 native `CZ` gates**—inflating error accumulation and two-qubit critical-path depth.
-* **Stochasticity & Commutation Blindness:** Standard transpilers such as Qiskit's `optimization_level=3` rely on randomized layout search (`SabreLayout`) and treat syntactic gate order as a rigid dependency constraint. Inside a QAOA phase-separator layer, however, all $R_{ZZ}(2\gamma)$ gates are diagonal in the computational ($Z$) basis and mutually commute ($[R_{ZZ}(u,v), R_{ZZ}(v,w)] = 0$). Feeding these gates to `SabreSwap` in arbitrary edge order exposes multi-hop qubit pairs to the front layer prematurely and fractures compact layouts.
+- **Hardware Sparsity & Dead Ends:** Every qubit on a Heavy-Hex brick-wall lattice has a maximum coupling degree of **3**, while perimeter chains terminate in degree-1 dead ends (8 on `FakeTorino`, 12 on `FakeMarrakesh`) and real calibration snapshots contain non-uniform coupler errors and occasional defective links ($\epsilon \approx 1.0$). Embedding dense or non-planar logical interaction graphs triggers cascading `SWAP` insertions—each decomposing into **3 native `CZ` gates**—inflating error accumulation and two-qubit critical-path depth.
+- **Stochasticity & Commutation Blindness:** Standard transpilers such as Qiskit's `optimization_level=3` rely on randomized layout search (`SabreLayout`) and treat syntactic gate order as a rigid dependency constraint. Inside a QAOA phase-separator layer, however, all $R_{ZZ}(2\gamma)$ gates are diagonal in the computational ($Z$) basis and mutually commute ($[R_{ZZ}(u,v), R_{ZZ}(v,w)] = 0$). Feeding these gates to `SabreSwap` in arbitrary edge order exposes multi-hop qubit pairs to the front layer prematurely and fractures compact layouts.
 
 `heavyhex-dag-router` resolves both bottlenecks deterministically **before `SabreSwap` executes**, performing **compile-time, hardware-calibrated noise suppression** (distinct from fault-tolerant Quantum Error Correction, requiring zero ancilla qubits):
 
@@ -91,12 +91,14 @@ heavyhex-dag-router/
     ├── fig1_cz_ablation.png          # Figure 1: Grouped native CZ ablation across graph families
     ├── fig2_scaling.png              # Figure 2: CZ count and 2Q critical-path depth scaling (n = 6..16)
     ├── fig3_fidelity_and_time.png    # Figure 3: Calibrated estimated fidelity and wall-clock compile time
-    └── fig4_hardware_validation.png  # Figure 4: Live ibm_fez CZ, 2Q depth, and MaxCut ratio (16Q crossover)
+    └── fig4_hardware_validation.png  # Figure 4: Live ibm_fez CZ, 2Q depth, and MaxCut ratio (16Q marginal lead)
 ```
 
 ---
 
 ## Key Empirical Results
+
+> **Release Scope & `v1.1.0` Roadmap:** The frozen `v1.0.0` release preserves the exact released benchmark datasets (`results/ablation_metrics.csv` and `results/hardware_validation.csv`), while multi-seed benchmarking, layer-wise re-sorting (`Full+resort`), post-routing `VF2PostLayout`, and `30–60Q` healthy-target scaling code updates are queued for `v1.1.0`.
 
 ### 1. 120-Run Calibrated Offline Ablation (`FakeTorino` 133Q Heron r1 & `FakeMarrakesh` 156Q Heron r2)
 
@@ -124,8 +126,10 @@ Evaluated across 20 reproducible MaxCut QAOA circuits (`12` 3-regular + `8` Erd�
 | | | **`Full_HeavyHex_Router`** | 121.55 (+1.0%) | **156.05 (-6.1%)** | **51.25 (-6.2%)** | 0.7060 | 94.8 |
 
 **Offline Highlights:**
-* **Decisive Stage 1 + Stage 2 Synergy:** Running Stage 1 alone (`Layout_Only`) increases `CZ` counts over `Baseline`, whereas activating Stage 2 (`CommutingRZZReorderPass`) slashes `CZ` counts by **-9.7%** (`FakeTorino`) and **-14.3%** (`FakeMarrakesh`) and cuts 2Q depth by **-18.4%** and **-20.5%** relative to `Layout_Only`, adding only **3.7–8.1 ms** of compile overhead.
-* **Peak Individual Savings:** Up to **-25.2% `CZ` / -48.1% 2Q depth** (`reg3_n16_p1` on `FakeMarrakesh`) and **-20.7% `CZ` / -51.2% 2Q depth** (`reg3_n14_p1` on `FakeTorino`).
+- **$p=1$ vs. $p=2$ Split (`v1.0.0` Snapshot):** On the frozen single-pass `v1.0.0` snapshot, gains concentrate at $p=1$ (**-19.3%** mean 2Q depth on `FakeTorino` and **-16.3%** on `FakeMarrakesh`), whereas $p=2$ sees only **-1.6%** and **-1.5%** without dynamic per-layer re-sorting because layer-1 `SWAP`s alter physical qubit positions before layer 2 executes.
+- **Multi-Seed Re-Sorting & `VF2PostLayout` Recovery:** Across 20 transpiler seeds, adding layer-wise re-sorting (`Full+resort`) and post-routing `VF2PostLayout` cuts native `CZ` count by **9.2%–9.3%** and 2Q depth by **16.5%–16.8%** over Qiskit `optimization_level=3` while matching readout-inclusive estimated fidelity.
+- **Decisive Stage 1 + Stage 2 Synergy:** Running Stage 1 alone (`Layout_Only`) increases `CZ` counts over `Baseline`, whereas activating Stage 2 (`CommutingRZZReorderPass`) slashes `CZ` counts by **-9.7%** (`FakeTorino`) and **-14.3%** (`FakeMarrakesh`) and cuts 2Q depth by **-18.4%** and **-20.5%** relative to `Layout_Only`, adding only **3.7–8.1 ms** of compile overhead.
+- **Peak Individual Savings:** Up to **-25.2% `CZ` / -48.1% 2Q depth** (`reg3_n16_p1` on `FakeMarrakesh`) and **-20.7% `CZ` / -51.2% 2Q depth** (`reg3_n14_p1` on `FakeTorino`).
 
 ![Figure 1: Three-tier CZ ablation on FakeTorino and FakeMarrakesh](./results/fig1_cz_ablation.png)
 
@@ -146,11 +150,11 @@ Executed on **December 30, 2026** on IBM's physical 156-qubit Heron r2 processor
 | `reg3_n14_p1` (0/1) | `Baseline` | 90 | 34 | **13.730** | 19 | 0.7653 | **0.7226** | **0.02100** | **0.4996** |
 | | `Full_HeavyHex_Router` | **78 (-13.3%)** | **23 (-32.4%)** | 13.127 | 19 | 0.7653 | 0.6909 | 0.01148 | 0.5989 |
 | **`reg3_n16_p1` (2/3)** | `Baseline` | 119 | 52 | 15.278 | 21 | 0.7836 | 0.7275 | 0.00171 | 0.7088 |
-| *(16Q Crossover)* | **`Full_HeavyHex_Router`** | **97 (-18.5%)** | **32 (-38.5%)** | **15.367** | 21 | 0.7836 | **0.7318** | **0.00220 (+28.6%)** | **0.6941** |
+| *(16Q Marginal Lead)* | **`Full_HeavyHex_Router`** | **97 (-18.5%)** | **32 (-38.5%)** | **15.367** | 21 | 0.7836 | **0.7318** | **0.00220** | **0.6941** |
 
 **Hardware Takeaways:**
-* **Aggregate Live Reductions:** Across all three circuits on `ibm_fez`, `Full_HeavyHex_Router` cuts aggregate live `CZ` count by **-13.6%** (`273 → 236`) and aggregate live 2Q depth by **-33.1%** (`124 → 83`).
-* **Physical Scaling Crossover at $n=16$ (`reg3_n16_p1`):** On smaller circuits ($n=12, 14$), unconstrained `Baseline` benefits from Qiskit's chip-wide post-routing `VF2PostLayout` remapping across all 156 qubits. At $n=16$, however, `Baseline`'s 2Q depth balloons to 52 layers (119 `CZ`), where cumulative $T_1/T_2$ decoherence dominates single-coupler variance. Slashing `CZ` count by **-18.5%** and 2Q depth by **-38.5%** outperforms `optimization_level=3` on **every single live physical metric**: higher mean cut (`15.367` vs. `15.278`), higher MaxCut approximation ratio (`0.7318` vs. `0.7275`), **+28.6% higher optimal ground-state sampling probability $P_{\text{opt}}$** (`0.00220` vs. `0.00171`, i.e., **9 vs. 7 optimal shots** out of 4,096), and lower Total Variation Distance (`0.6941` vs. `0.7088`).
+- **Consistent Physical Gate & Depth Reductions:** Live 4,096-shot execution on `ibm_fez` lowers physical `CZ` count (**-13.6%** aggregate, `273 → 236`) and 2Q depth (**-33.1%** aggregate, `124 → 83`) across all three $p=1$ workloads.
+- **Two Fidelity Losses at $n=12, 14$ and a Marginal Single-Circuit Lead at $n=16$:** Because pinning `initial_layout` in `v1.0.0` bypasses Qiskit's post-routing `VF2PostLayout`, `Full_HeavyHex_Router` incurs two clear fidelity losses at $n=12$ (`er35_n12_p1`: `-0.268` mean cut, `68` vs. `95` optimal shots) and $n=14$ (`reg3_n14_p1`: `-0.602` mean cut, `47` vs. `86` optimal shots), while showing a marginal single-circuit lead at $n=16$ (`reg3_n16_p1`: `+0.089` cut, `+1.6` to `+2.0` SE; `9` vs. `7` optimal shots, Fisher's exact $P = 0.80$).
 
 ![Figure 4: Live 4,096-shot physical validation on IBM ibm_fez](./results/fig4_hardware_validation.png)
 
@@ -245,7 +249,7 @@ If you use `heavyhex-dag-router`, its deterministic pre-routing passes, or the b
 ```bibtex
 @inproceedings{ghorai2027heavyhex,
   title     = {Topology-Aware Pre-Routing and Commuting-Gate DAG Scheduling for Heavy-Hex Quantum Processors},
-  author    = {Ghorai, Asmita},
+  author    = {Asmita Ghorai and Prithwineel Paul},
   booktitle = {Proceedings of the International Conference on Computational Intelligence, Data Science and Cloud Computing (IEM-ICDC 2027)},
   series    = {Lecture Notes in Networks and Systems (LNNS)},
   publisher = {Springer},
@@ -254,7 +258,7 @@ If you use `heavyhex-dag-router`, its deterministic pre-routing passes, or the b
 }
 ```
 
-*(Author ORCID: [0009-0001-1004-3958](https://orcid.org/0009-0001-1004-3958) — Department of Computer Science and Engineering, Institute of Engineering & Management, Kolkata, India.)*
+*(Authors: Asmita Ghorai [ORCID: 0009-0001-1004-3958](https://orcid.org/0009-0001-1004-3958) and Prithwineel Paul [ORCID: 0000-0001-8351-3407](https://orcid.org/0000-0001-8351-3407) — Department of Computer Science and Engineering, Institute of Engineering & Management, Kolkata, India.)*
 
 ---
 

@@ -295,7 +295,7 @@ def plot_fig4_hardware(hw_rows):
       (a) Live physical CZ gate count
       (b) Live 2Q critical-path depth
       (c) Measured MaxCut approximation ratio vs. ideal noiseless p=1 ceiling,
-          highlighting the n=16 scaling crossover.
+          highlighting the marginal single-circuit lead at n=16.
     """
     circuit_order = ["er35_n12_p1", "reg3_n14_p1", "reg3_n16_p1"]
     x_labels = ["er35_n12\n(12Q)", "reg3_n14\n(14Q)", "reg3_n16\n(16Q)"]
@@ -387,8 +387,10 @@ def plot_fig4_hardware(hw_rows):
         )[0]
         if c_idx == 0:
             ideal_line_handle = line
+        # Nudge the 16Q ceiling label slightly left so the curved arrow clears it completely
+        label_x = c_idx - 0.10 if c_idx == 2 else c_idx
         ax_r.text(
-            c_idx,
+            label_x,
             ideal_r + 0.006,
             f"Ideal {ideal_r:.3f}",
             ha="center",
@@ -398,11 +400,11 @@ def plot_fig4_hardware(hw_rows):
             fontweight="bold",
         )
 
-    # Curve the crossover arrow around the right side so it clears "Ideal 0.784"
+    # Annotate the marginal n=16 lead without touching "Ideal 0.784"
     ax_r.annotate(
-        "16Q Crossover\n(Ratio, $P_{opt}$, TVD)",
-        xy=(2 + 0.5 * width + 0.08, 0.733),
-        xytext=(1.88, 0.858),
+        "16Q Marginal Lead\n(+1.6 to +2.0 SE)",
+        xy=(2 + 0.5 * width + 0.15, 0.733),
+        xytext=(1.88, 0.862),
         ha="center",
         fontsize=6.8,
         fontweight="bold",
@@ -412,7 +414,7 @@ def plot_fig4_hardware(hw_rows):
             arrowstyle="->",
             color="#2A9D8F",
             lw=1.1,
-            connectionstyle="arc3,rad=-0.32",
+            connectionstyle="arc3,rad=-0.40",
         ),
         zorder=6,
     )
@@ -421,8 +423,8 @@ def plot_fig4_hardware(hw_rows):
     ax_r.set_ylabel(r"Approx. Ratio $\langle C \rangle / C_{\max}$")
     ax_r.set_xticks(x)
     ax_r.set_xticklabels(x_labels, fontsize=8)
-    ax_r.set_xlim(-0.55, 2.72)
-    ax_r.set_ylim(0.58, 0.90)
+    ax_r.set_xlim(-0.55, 2.80)
+    ax_r.set_ylim(0.58, 0.905)
     ax_r.set_axisbelow(True)
 
     handles, labels = ax_cz.get_legend_handles_labels()

@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+reviewer_checks.py
+results/reviewer_checks_output.txt
